@@ -2,6 +2,13 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ゴルフ打感ラボ</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d5f43">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="打感ラボ">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&display=swap">
 <style>
 /* 見た目はゴルフ練習ノートと同じ(色・角丸・ボタンの形)。上に状態、まん中に入力、下に4つのタブ */
@@ -1044,4 +1051,6 @@ window.addEventListener("beforeunload",function(e){if(S.state==="rec"||S.state==
 dbOpen().then(dbAll.bind(null,"shots")).then(function(a){SHOTS=a.sort(function(p,q){return p.ts-q.ts});S.last=null;render();srvPing();setInterval(srvPing,30000)}).catch(function(e){S.msg="保存の準備に失敗しました: "+e;render()});
 render();
 </script>
+<script>/* ホーム画面から起動できるようにする(https か localhost のときだけ) */
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});</script>
 </body></html>
