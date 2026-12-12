@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ゴルフ打感ラボ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+/* 見た目はゴルフ練習ノートと同じ(色・角丸・ボタンの形)。上に状態、まん中に入力、下に4つのタブ */
+:root{
+  --bg:#f3f5ef; --surface:#fcfcfb; --ink:#14201a; --ink2:#4c5850; --muted:#868d86;
+  --line:#dde2d9; --accent:#1d5f43; --accent-ink:#ffffff; --tint:#e3efe6; --alert:#fff1d6; --alert-ink:#5c3d00;
+  --danger:#b3261e;
+  --f1:#0072b2; --f2:#e69f00; --f3:#009e73; --f4:#d55e00; --f5:#cc79a7; --f6:#56b4e9; --f7:#6a4fd0; --f8:#5f6368;
+  --num:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1310; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+    --line:#2e332f; --accent:#5fbf8f; --accent-ink:#08130d; --tint:#1d2b23; --alert:#3b2d0c; --alert-ink:#ffdf9c;
+    --danger:#ff8a80;
+    --f1:#3d9bdc; --f2:#f0b23a; --f3:#2fc29a; --f4:#e8742a; --f5:#dd8fbe; --f6:#7cc8f2; --f7:#9a86f0; --f8:#a0a4a8;
+    color-scheme:dark;
+  }
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-tap-highlight-color:transparent}
+.app{max-width:520px;margin:0 auto;padding-block:10px 96px;display:flex;flex-direction:column;gap:12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand img{flex:none;width:80px;height:80px;border-radius:18px;display:block}
+@media (max-width:420px){.top{gap:6px}.top h1{font-size:20px;white-space:nowrap}.brand{flex:none;gap:6px}.brand img{width:68px;height:68px}}
+@media (max-width:350px){.brand img{width:56px;height:56px}}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.top h1{margin:0;font-family:var(--num);font-weight:600;font-size:26px;letter-spacing:.02em;line-height:1.1}
+.top h1 small{display:block;font-family:var(--body);font-size:12px;font-weight:400;color:var(--ink2);letter-spacing:0}
+.ver{font-family:var(--num);font-size:14px;font-weight:600;color:var(--ink2);line-height:1.2;white-space:nowrap}
+
+.score{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.score div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.score b{display:block;font-family:var(--num);font-size:22px;font-weight:600;line-height:1}
+.score b span{font-size:15px;margin-left:2px}
+.score i{font-style:normal;font-size:11px;color:var(--ink2)}
+
+.lbl{font-size:11px;color:var(--ink2);letter-spacing:.08em;margin:0 0 4px}
+.field{width:100%;min-width:0;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 10px}
+
+.clubs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.clubs button{height:40px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-family:var(--num);font-size:18px;font-weight:500;padding:0}
+.clubs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+
+.feels{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.feels button{height:50px;border:1px solid var(--line);border-radius:10px;background:var(--surface);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:15px;font-weight:600;text-align:left}
+.feels button i{flex:none;width:12px;height:12px;border-radius:3px}
+.feels button[aria-pressed="true"],.dirs button[aria-pressed="true"],.little[aria-pressed="true"]{background:var(--tint);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.little{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:600}
+.dirs{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dirs button{height:46px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:2px;font-size:11px;line-height:1.15;font-weight:600;letter-spacing:-.02em}
+
+.big{width:100%;height:76px;border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:26px;letter-spacing:.04em}
+.big.rec{background:var(--danger)}
+.big:disabled{opacity:.4}
+.pbtn{width:100%;height:52px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:700 17px var(--body)}
+.pbtn.end{background:transparent;color:var(--danger);border:2px solid var(--danger)}
+.ghost{height:34px;border:1px solid var(--line);border-radius:8px;background:transparent;padding:0 12px;font-size:13px;white-space:nowrap}
+.ghost.warn{border-color:var(--danger);color:var(--danger)}
+.btn{height:44px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:700;padding:0 16px}
+.btn:disabled{opacity:.5}
+.heard{font-size:12px;color:var(--ink2);min-height:18px}
+.alert{background:var(--alert);color:var(--alert-ink);border-radius:10px;padding:8px 12px;font-weight:600}
+.okbox{background:var(--tint);border-radius:10px;padding:8px 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{min-width:0}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card h2{margin:0;font-size:15px}
+.card p{margin:0}
+.note{font-size:12px;color:var(--ink2)}
+.seg{display:flex;gap:4px;background:var(--tint);padding:3px;border-radius:9px}
+.seg button{flex:1;height:34px;border:0;border-radius:7px;background:transparent;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--surface);font-weight:700;box-shadow:0 0 0 1px var(--line)}
+
+.state{display:flex;align-items:center;gap:10px}
+.dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--accent)}
+.dot.rec{background:var(--danger);animation:bl 1s steps(1,end) infinite}
+.dot.lab{background:var(--f2)}
+@keyframes bl{0%{opacity:1}50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.dot.rec{animation:none}}
+.state b{font-size:18px}
+.meter{position:relative;height:18px;border:1px solid var(--line);border-radius:6px;background:var(--bg);overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent)}
+.meter u{position:absolute;top:0;bottom:0;width:3px;background:var(--ink);left:0}
+.meter s{position:absolute;top:0;bottom:0;width:2px;background:var(--danger);left:0;opacity:.7}
+.hits{font-family:var(--num);font-size:22px;font-weight:600}
+
+.sb{display:grid;grid-template-columns:34px 1fr 36px;gap:8px;align-items:center}
+.sb b{font-family:var(--num);font-size:17px;font-weight:600}
+.sb em{font-style:normal;font-size:11px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.sb .bar{display:flex;min-width:0}
+table{border-collapse:separate;border-spacing:2px;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--ink2);padding:2px 4px;white-space:nowrap}
+td{text-align:center;padding:5px 3px;border-radius:4px;background:var(--bg)}
+tbody th{text-align:left}
+.scroll{overflow-x:auto}
+
+details.sess{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+details.sess summary{list-style:none;padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:pointer}
+details.sess summary::-webkit-details-marker{display:none}
+details.sess summary b{font-family:var(--num);font-size:20px;font-weight:600}
+details.sess .meta{font-size:12px;color:var(--ink2);text-align:right}
+details.sess .inner{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
+.tag{font-size:10px;border:1px solid var(--muted);color:var(--ink2);border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:2px}
+.cand{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--bg)}
+.cand.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cand svg{flex:none}
+.cand span{flex:1;min-width:0;font-size:12px}
+.empty{text-align:center;color:var(--ink2);padding:24px 12px}
+textarea{width:100%;height:120px;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px}
+input[type=range]{width:100%}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px}
+.kv i{font-style:normal;color:var(--ink2)}
+
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+  background:var(--surface);border-top:1px solid var(--line);padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs button{height:46px;border:0;border-radius:10px;background:transparent;font-size:13px;color:var(--ink2)}
+.tabs button[aria-pressed="true"]{background:var(--tint);color:var(--accent);font-weight:700}
+</style></head>
+<body>
+<div class="app" id="app"></div>
+<nav class="tabs" id="tabs"></nav>
+
+<script>
+"use strict";
+/* ============================================================
+   ゴルフ打感ラボ
+   打音(スマホのマイク)と、打感の声(ハンズフリー)を紐づけて集めるアプリ。
+   流れ: 番手 → 「スタート」 → 打つ → 「ストップ」 → 打感(例「少しダフリ 左小」)
+   ============================================================ */
+var VER="0.3",VDATE="2026-12-12";
+/* 左上のキャラクター(ゴルフ練習ノートと同じ画像) */
+var CHARA="data:image/jpeg;base64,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";
+var FEELS=[{k:"just",n:"クリーンヒット",c:"--f1"},{k:"duff",n:"ダフリ",c:"--f2"},{k:"top",n:"トップ",c:"--f3"},{k:"shank",n:"シャンク",c:"--f4"},
+  {k:"toe",n:"トウ(先)",c:"--f5"},{k:"heel",n:"ヒール",c:"--f6"},{k:"sky",n:"テンプラ",c:"--f7"},{k:"choro",n:"チョロ",c:"--f8"}];
+var DIRS=[{k:"h2",n:"フック大",s:"フ大",x:-3},{k:"h1",n:"フック小",s:"フ小",x:-2},{k:"dr",n:"ドロー",s:"ドロー",x:-1},{k:"st",n:"ストレート",s:"直",x:0},
+  {k:"fd",n:"フェード",s:"フェ",x:1},{k:"s1",n:"スライス小",s:"ス小",x:2},{k:"s2",n:"スライス大",s:"ス大",x:3}];
+var DEF_CLUBS=["1W","3W","5W","UT","5I","6I","7I","8I","9I","PW","AW","SW"];
+var FMAP={},DMAP={};FEELS.forEach(function(f){FMAP[f.k]=f});DIRS.forEach(function(d){DMAP[d.k]=d});
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function pad(n){return(n<10?"0":"")+n}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function hm(d){return pad(d.getHours())+":"+pad(d.getMinutes())}
+function stamp(d){return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"_"+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())}
+function f1(v){return v==null||isNaN(v)?"-":(Math.round(v*10)/10).toFixed(1)}
+
+/* ---------- 設定 ---------- */
+var CFG=(function(){
+  var d={hand:"R",mode:"A",devId:"",thr:18,pre:1.0,wait:1.6,beep:true,say:true,full:false,club:"7I",level:"",clubs:DEF_CLUBS.slice()};
+  try{var o=JSON.parse(localStorage.getItem("dk-cfg")||"{}");for(var k in o)d[k]=o[k]}catch(e){}
+  return d;
+})();
+function saveCfg(){try{localStorage.setItem("dk-cfg",JSON.stringify(CFG))}catch(e){}}
+
+/* ---------- 保存(IndexedDB): 球の記録 = shots、音の切り出し = clips ---------- */
+var DB=null,SHOTS=[];
+function dbOpen(){
+  return new Promise(function(ok,ng){
+    var r=indexedDB.open("dakan-lab",1);
+    r.onupgradeneeded=function(){var d=r.result;d.createObjectStore("shots",{keyPath:"id"});d.createObjectStore("clips",{keyPath:"id"})};
+    r.onsuccess=function(){DB=r.result;ok()};r.onerror=function(){ng(r.error)};
+  });
+}
+function dbTx(store,mode,fn){
+  return new Promise(function(ok,ng){
+    var t=DB.transaction(store,mode),s=t.objectStore(store),out=fn(s);
+    t.oncomplete=function(){ok(out&&out.result!==undefined?out.result:undefined)};t.onerror=function(){ng(t.error)};t.onabort=function(){ng(t.error)};
+  });
+}
+function dbPut(store,o){return dbTx(store,"readwrite",function(s){s.put(o)})}
+function dbDel(store,id){return dbTx(store,"readwrite",function(s){s.delete(id)})}
+function dbAll(store){return dbTx(store,"readonly",function(s){return s.getAll()})}
+function dbGet(store,id){return dbTx(store,"readonly",function(s){return s.get(id)})}
+function dbClear(){return Promise.all([dbTx("shots","readwrite",function(s){s.clear()}),dbTx("clips","readwrite",function(s){s.clear()})])}
+
+/* ============================================================
+   音の処理(FFT・打音の検出・特徴量・WAV)
+   ============================================================ */
+function fft(re,im){
+  var n=re.length,i,j=0,bit,t;
+  for(i=1;i<n;i++){bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(var len=2;len<=n;len<<=1){
+    var ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+    for(i=0;i<n;i+=len){
+      var cr=1,ci=0;
+      for(var k=0;k<len/2;k++){
+        var a=i+k,b=a+len/2,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;
+        re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;
+        var nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr;
+      }
+    }
+  }
+}
+/* 打った瞬間(ピーク)の少し前から1024点の周波数の分布。重心(Hz)と5つの帯域の割合 */
+var BAND_EDGES=[200,1000,2000,4000,8000,16000];
+function spectrum(x,sr,peak){
+  var N=1024,st=Math.max(0,peak-24),re=new Float64Array(N),im=new Float64Array(N),i;
+  for(i=0;i<N;i++){var v=x[st+i]||0;re[i]=v*(0.5-0.5*Math.cos(2*Math.PI*i/(N-1)))}
+  fft(re,im);
+  var df=sr/N,bands=[0,0,0,0,0],tot=0,fw=0,hi=Math.min(16000,sr/2);
+  for(i=1;i<N/2;i++){
+    var f=i*df;if(f<BAND_EDGES[0]||f>=hi)continue;
+    var p=re[i]*re[i]+im[i]*im[i];tot+=p;fw+=f*p;
+    for(var b=0;b<5;b++)if(f<BAND_EDGES[b+1]){bands[b]+=p;break}
+  }
+  if(tot<=0)return{cent:0,bands:[0,0,0,0,0]};
+  return{cent:fw/tot,bands:bands.map(function(v){return Math.round(v/tot*1000)/1000})};
+}
+function encodeWav(x,sr){
+  var n=x.length,buf=new ArrayBuffer(44+n*2),v=new DataView(buf),i;
+  function s(o,t){for(var k=0;k<t.length;k++)v.setUint8(o+k,t.charCodeAt(k))}
+  s(0,"RIFF");v.setUint32(4,36+n*2,true);s(8,"WAVE");s(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,"data");v.setUint32(40,n*2,true);
+  for(i=0;i<n;i++){var c=Math.max(-1,Math.min(1,x[i]));v.setInt16(44+i*2,c<0?c*32768:c*32767,true)}
+  return new Blob([buf],{type:"audio/wav"});
+}
+/* 区間の音(x)から打音の候補を見つける。
+   考え方: 2.7ミリ秒ごとの音量(dB)を出し、直前の3つ分より thr dB 以上、急に大きくなった所を打音の立ち上がりとする。
+   話し声はゆっくり大きくなるので、この急な立ち上がりにはなりにくい(実機で要確認)。 */
+function analyze(x,sr,thr,masks,keepClip){
+  var H=128,nb=Math.floor(x.length/H),db=new Float32Array(nb),b,i;
+  for(b=0;b<nb;b++){var s=0;for(i=0;i<H;i++){var v=x[b*H+i];s+=v*v}db[b]=10*Math.log10(s/H+1e-12)}
+  var sorted=Array.prototype.slice.call(db).sort(function(p,q){return p-q});
+  var floor=nb?sorted[Math.floor(nb*0.3)]:-90;
+  var imps=[],k=4,gap=Math.round(0.4*sr/H);
+  function masked(p){for(var m=0;m<(masks||[]).length;m++)if(p>=masks[m][0]&&p<masks[m][1])return true;return false}
+  while(k<nb){
+    if(masked(k*H)){k++;continue}
+    var base=Math.min(db[k-1],db[k-2],db[k-3]);
+    if(db[k]-base>=thr&&db[k]-floor>=thr&&db[k]>-55){
+      var pk=k*H,pv=0,lim=Math.min(x.length,(k+16)*H);
+      for(i=k*H;i<lim;i++){var a=Math.abs(x[i]);if(a>pv){pv=a;pk=i}}
+      var pb=Math.floor(pk/H),pdb=-200;
+      for(i=pb;i<Math.min(nb,pb+4);i++)if(db[i]>pdb)pdb=db[i];
+      var rise=0,j=pb;while(j>0&&db[j]>pdb-20&&pb-j<40)j--;rise=(pb-j)*H/sr*1000;
+      var dec=0;j=pb;while(j<nb&&db[j]>pdb-20&&j-pb<190)j++;dec=(j-pb)*H/sr*1000;
+      var sp=spectrum(x,sr,pk),i0=Math.max(0,pk-Math.round(0.15*sr)),i1=Math.min(x.length,pk+Math.round(0.6*sr));
+      var env=[],nbar=48,step=(i1-i0)/nbar;
+      for(var q=0;q<nbar;q++){var m=0,a0=Math.floor(i0+q*step),a1=Math.floor(i0+(q+1)*step);for(i=a0;i<a1;i++){var av=Math.abs(x[i]);if(av>m)m=av}
+        env.push(Math.round(Math.max(0,Math.min(1,(20*Math.log10(m+1e-6)+70)/70))*100)/100)}
+      imps.push({pos:pk,t:Math.round(pk/sr*1000)/1000,peakDb:Math.round(20*Math.log10(pv+1e-9)*10)/10,snr:Math.round((pdb-floor)*10)/10,
+        cent:Math.round(sp.cent),bands:sp.bands,rise:Math.round(rise*10)/10,decay:Math.round(dec),env:env,
+        clip:keepClip?x.slice(i0,i1):null});
+      k=pb+gap;
+    }else k++;
+  }
+  return{imps:imps,floor:Math.round(floor*10)/10};
+}
+
+/* ============================================================
+   マイク(録音の常時ループ)
+   ============================================================ */
+var AU={on:false,ctx:null,stream:null,sr:48000,ring:null,rn:0,wpos:0,blocks:0,masks:[],label:"",settings:null,err:""};
+var LV={db:-90,hold:-90,holdT:0,hist:[],hits:0,lastHit:0,flash:0};
+function startAudio(){
+  if(AU.on)return Promise.resolve();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){AU.err="このブラウザではマイクが使えません。https のページか localhost で開いてください。";return Promise.reject(new Error(AU.err))}
+  var c={audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}};
+  if(CFG.mode==="B"&&CFG.devId)c.audio.deviceId={exact:CFG.devId};
+  return navigator.mediaDevices.getUserMedia(c).then(function(st){
+    AU.stream=st;
+    var tr=st.getAudioTracks()[0];AU.label=tr?tr.label:"";AU.settings=tr&&tr.getSettings?tr.getSettings():null;
+    var Ctx=window.AudioContext||window.webkitAudioContext;AU.ctx=new Ctx({latencyHint:"interactive"});AU.sr=AU.ctx.sampleRate;
+    AU.rn=Math.round(AU.sr*120);AU.ring=new Float32Array(AU.rn);AU.wpos=0;AU.blocks=0;AU.masks=[];
+    var src=AU.ctx.createMediaStreamSource(st);
+    var code="class P extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(512);this.n=0}process(i){var c=i[0]&&i[0][0];if(c){for(var k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===512){this.port.postMessage(this.b.slice());this.n=0}}}return true}}registerProcessor('cap',P);";
+    var ready;
+    if(AU.ctx.audioWorklet&&window.Blob){
+      var url=URL.createObjectURL(new Blob([code],{type:"application/javascript"}));
+      ready=AU.ctx.audioWorklet.addModule(url).then(function(){
+        var n=new AudioWorkletNode(AU.ctx,"cap",{numberOfInputs:1,numberOfOutputs:0});
+        n.port.onmessage=function(e){onBlock(e.data)};src.connect(n);AU.node=n;
+      });
+    }else ready=Promise.reject(new Error("noworklet"));
+    return ready.catch(function(){
+      var sp=AU.ctx.createScriptProcessor(2048,1,1);
+      sp.onaudioprocess=function(e){onBlock(new Float32Array(e.inputBuffer.getChannelData(0)))};
+      var z=AU.ctx.createGain();z.gain.value=0;src.connect(sp);sp.connect(z);z.connect(AU.ctx.destination);AU.node=sp;
+    });
+  }).then(function(){AU.on=true;AU.err="";if(AU.ctx.state==="suspended")AU.ctx.resume()});
+}
+function stopAudio(){
+  AU.on=false;
+  try{if(AU.node){AU.node.disconnect&&AU.node.disconnect()}}catch(e){}
+  try{AU.stream&&AU.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+  try{AU.ctx&&AU.ctx.close()}catch(e){}
+  AU.ctx=null;AU.stream=null;AU.node=null;
+}
+function onBlock(f){
+  var n=f.length,i,rn=AU.rn,w=AU.wpos%rn,s=0,pk=0;
+  for(i=0;i<n;i++){var v=f[i];AU.ring[(w+i)%rn]=v;s+=v*v;var a=v<0?-v:v;if(a>pk)pk=a}
+  AU.wpos+=n;AU.blocks++;
+  var db=10*Math.log10(s/n+1e-12);LV.db=db;
+  var now=performance.now();
+  if(db>LV.hold||now-LV.holdT>1500){LV.hold=db;LV.holdT=now}
+  LV.hist.push(db);if(LV.hist.length>8)LV.hist.shift();
+  /* 録音中の目安表示(確定は「ストップ」のあとに細かく計算し直す) */
+  if(S.state==="rec"&&LV.hist.length>=4){
+    var base=Math.min(LV.hist[LV.hist.length-2],LV.hist[LV.hist.length-3],LV.hist[LV.hist.length-4]);
+    if(db-base>=CFG.thr&&db>-50&&now-LV.lastHit>400&&!inMaskNow()){LV.lastHit=now;LV.hits++;LV.flash=now}
+  }
+}
+function inMaskNow(){var p=AU.wpos;for(var m=0;m<AU.masks.length;m++)if(p>=AU.masks[m][0]&&p<AU.masks[m][1]+AU.sr*0.1)return true;return false}
+function getSeg(p0,p1){
+  var rn=AU.rn;p0=Math.max(p0,p1-Math.floor(rn*0.9),0);
+  var n=p1-p0,out=new Float32Array(n);
+  for(var i=0;i<n;i++)out[i]=AU.ring[(p0+i)%rn];
+  return{x:out,p0:p0};
+}
+/* 合図音(短くやわらかい音)。録音に入って打音と間違えないよう、その間は検出から外す */
+function beep(kind){
+  if(!CFG.beep||!AU.ctx)return;
+  try{
+    var o=AU.ctx.createOscillator(),g=AU.ctx.createGain(),t=AU.ctx.currentTime,f=({start:880,stop:520,ok:740,undo:330})[kind]||600;
+    o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.12,t+0.03);g.gain.linearRampToValueAtTime(0,t+0.2);
+    o.connect(g);g.connect(AU.ctx.destination);o.start(t);o.stop(t+0.25);
+    AU.masks.push([AU.wpos,AU.wpos+Math.round(AU.sr*0.45)]);if(AU.masks.length>40)AU.masks.shift();
+  }catch(e){}
+}
+
+/* ============================================================
+   声の認識(Web Speech)と、言葉の切り分け
+   ============================================================ */
+var SPR=window.SpeechRecognition||window.webkitSpeechRecognition;
+var SP={want:false,rec:null,gen:0,done:{},err:"",events:0,starts:0,ends:0,results:0,lastErr:""};
+function norm(t){
+  t=String(t).replace(/[\s、。,.，．]/g,"").replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)});
+  var k="一二三四五六七八九";return t.replace(/[一二三四五六七八九]/g,function(c){return String(k.indexOf(c)+1)});
+}
+/* 言葉のきまり。上にあるものを先に当てる(「ストップ」の中の「トップ」を打感と間違えないため) */
+var TKS=[
+  {re:/スタート|すたーと|開始|かいし/y,t:"start"},
+  {re:/ストップ|すとっぷ|終了|終わり|おわり|止めて|止め/y,t:"stop"},
+  {re:/取り消|取消|とりけし|やり直し|キャンセル|間違/y,t:"undo"},
+  {re:/音の見本|お手本|見本/y,t:"ref"},
+  {re:/初級|しょきゅう/y,t:"level",v:"初級"},
+  {re:/中級|ちゅうきゅう/y,t:"level",v:"中級"},
+  {re:/上級|じょうきゅう/y,t:"level",v:"上級"},
+  {re:/ドライバー|ワンウッド|1番ウッド/y,t:"club",v:"1W"},
+  {re:/スプーン/y,t:"club",v:"3W"},
+  {re:/クリーク/y,t:"club",v:"5W"},
+  {re:/(\d)番?ウッド/y,t:"club",f:function(m){return m[1]+"W"}},
+  {re:/ユーティリティ/y,t:"club",v:"UT"},
+  {re:/ピッチング/y,t:"club",v:"PW"},
+  {re:/アプローチ/y,t:"club",v:"AW"},
+  {re:/サンド/y,t:"club",v:"SW"},
+  {re:/(\d)番アイアン|(\d)アイアン|(\d)番/y,t:"club",f:function(m){return(m[1]||m[2]||m[3])+"I"}},
+  {re:/([1359])W|([56789])I|PW|AW|SW|UT/iy,t:"club",f:function(m){return m[0].toUpperCase()}},
+  {re:/少し|すこし|ちょっと|軽く/y,t:"little"},
+  {re:/クリーン|ジャスト|ナイス|芯|しん食|いい当た|良い当た/y,t:"feel",v:"just"},
+  {re:/ダフ[リり]?/y,t:"feel",v:"duff"},
+  {re:/シャンク/y,t:"feel",v:"shank"},
+  {re:/テンプラ|天ぷら|てんぷら/y,t:"feel",v:"sky"},
+  {re:/チョロ|ちょろ/y,t:"feel",v:"choro"},
+  {re:/ヒール/y,t:"feel",v:"heel"},
+  {re:/トウ|トゥ|先っぽ|先に当/y,t:"feel",v:"toe"},
+  {re:/トップ/y,t:"feel",v:"top"},
+  {re:/(左|右|ひだり|みぎ)(大|だい|中|ちゅう|小|しょう)/y,t:"dirx",f:function(m){var z=({"大":3,"だい":3,"中":2,"ちゅう":2,"小":1,"しょう":1})[m[2]];return z*((m[1]==="左"||m[1]==="ひだり")?-1:1)}},
+  {re:/チーピン|ひっかけ|引っ掛け/y,t:"dirn",v:"h2"},
+  {re:/フック/y,t:"dirn",v:"h1"},
+  {re:/スライス/y,t:"dirn",v:"s1"},
+  {re:/ドロー/y,t:"dirn",v:"dr"},
+  {re:/フェード/y,t:"dirn",v:"fd"},
+  {re:/ストレート|まっすぐ|真っ直ぐ|真っすぐ|真直ぐ/y,t:"dirn",v:"st"},
+  {re:/大き[いな]|おおきい|強い?/y,t:"big"}
+];
+function tokens(raw){
+  var t=norm(raw),out=[],pos=0;
+  while(pos<t.length){
+    var hit=false;
+    for(var i=0;i<TKS.length;i++){
+      var d=TKS[i],re=new RegExp(d.re.source,d.re.flags);re.lastIndex=pos;var m=re.exec(t);
+      if(m&&m.index===pos){out.push({t:d.t,v:d.f?d.f(m):d.v});pos+=m[0].length;hit=true;break}
+    }
+    if(!hit)pos++;
+  }
+  return out;
+}
+/* 復唱(読み上げ)。番手を必ず言う。読み上げている間と直後は、自分の声を聞き取らない(読み上げた言葉を打感と取り違えないため) */
+var SAYCLUB={"1W":"ドライバー","3W":"3番ウッド","5W":"5番ウッド","UT":"ユーティリティ","5I":"5番アイアン","6I":"6番アイアン","7I":"7番アイアン","8I":"8番アイアン","9I":"9番アイアン","PW":"ピッチング","AW":"アプローチ","SW":"サンド"};
+function clubSay(c){return SAYCLUB[c]||c}
+function speak(text){
+  S.said=text;
+  if(!CFG.say||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+  try{
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";u.rate=1.05;
+    S.mute=performance.now()+600+text.length*250;
+    u.onend=function(){S.mute=performance.now()+900};u.onerror=function(){S.mute=performance.now()+300};
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function onSpeech(ev){
+  for(var i=ev.resultIndex;i<ev.results.length;i++){
+    var r=ev.results[i],txt=r[0]&&r[0].transcript||"",key=SP.gen+":"+i;
+    SP.results++;
+    var tk=tokens(txt),done=SP.done[key]||0;
+    if(S.mute&&performance.now()<S.mute){SP.done[key]=tk.length;continue}
+    S.heard=txt;
+    for(var j=done;j<tk.length;j++)onToken(tk[j]);
+    SP.done[key]=tk.length;
+  }
+  upd();
+}
+function startSpeech(){
+  if(!SPR){SP.err="このブラウザは声の認識に対応していません(Chrome を使ってください)。";return false}
+  if(SP.rec)return true;
+  SP.want=true;
+  var r=new SPR();r.lang="ja-JP";r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+  SP.gen++;SP.done={};
+  r.onstart=function(){SP.starts++;SP.events++};
+  r.onresult=function(e){SP.events++;onSpeech(e)};
+  r.onerror=function(e){SP.lastErr=e.error;SP.err="声の認識: "+e.error;if(e.error==="not-allowed"||e.error==="service-not-allowed")SP.want=false;upd()};
+  r.onend=function(){SP.ends++;SP.rec=null;if(SP.want)setTimeout(function(){if(SP.want&&!SP.rec)startSpeech()},300);upd()};
+  try{r.start();SP.rec=r;SP.err=""}catch(e){SP.err="声の認識を始められません: "+e.message;SP.rec=null;return false}
+  return true;
+}
+function stopSpeech(){SP.want=false;try{SP.rec&&SP.rec.stop()}catch(e){}SP.rec=null}
+
+/* ============================================================
+   収集の流れ(状態: idle → rec → label → idle)
+   ============================================================ */
+var S={state:"idle",tab:"rec",heard:"",msg:"",rec:null,cur:null,pend:null,last:null,timer:null,open:{}};
+function setMsg(m){S.msg=m}
+function onToken(tk){
+  switch(tk.t){
+    case "start":doStart();break;
+    case "stop":doStop();break;
+    case "undo":doUndo();break;
+    case "club":if(S.state==="label"&&S.pend.feel)commitShot();setClub(tk.v);break;
+    case "level":if(S.state==="idle")setLevel(tk.v);break;
+    case "ref":if(S.state==="idle"){var rl=lastShot();if(rl)setRef(rl,!rl.ref)}break;
+    case "little":if(S.state==="label"){S.pend.little=true;armCommit()}break;
+    case "feel":if(S.state==="label")pickFeel(tk.v);break;
+    case "dirx":if(S.state==="label"){S.pend.dirx=tk.v;S.pend.dirn=null;armCommit()}break;
+    case "dirn":if(S.state==="label"){if(S.pend.dirx==null)S.pend.dirn=tk.v;armCommit()}break;
+    case "big":if(S.state==="label"){S.pend.big=true;armCommit()}break;
+  }
+}
+function setClub(c){
+  if(CFG.clubs.indexOf(c)<0)return;
+  CFG.club=c;saveCfg();upd();
+}
+var LEVELS=["初級","中級","上級"];
+function setLevel(v){if(LEVELS.indexOf(v)<0&&v!=="")return;CFG.level=v;saveCfg();setMsg(v?"レベル: "+v+"(これからの記録に紐づきます)":"");upd()}
+function doStart(){
+  if(!AU.on){setMsg("先に「マイクを開始」を押してください");upd();return}
+  if(S.state==="rec")return;
+  if(!CFG.level){setMsg("先にレベル(初級・中級・上級)を選んでください。声で「中級」と言っても選べます");upd();return}
+  if(S.state==="label")commitShot(true);
+  S.state="rec";LV.hits=0;
+  S.rec={p0:Math.max(0,AU.wpos-Math.round(CFG.pre*AU.sr)),t:Date.now(),club:CFG.club,level:CFG.level};
+  beep("start");setMsg("録音中。打ってから「ストップ」");upd();
+}
+function doStop(){
+  if(S.state!=="rec")return;
+  var p1=AU.wpos,seg=getSeg(S.rec.p0,p1);
+  var masks=AU.masks.map(function(m){return[m[0]-seg.p0,m[1]-seg.p0]});
+  var an=analyze(seg.x,AU.sr,CFG.thr,masks,true);
+  S.cur={t:S.rec.t,club:S.rec.club,level:S.rec.level,sr:AU.sr,sec:Math.round(seg.x.length/AU.sr*10)/10,floor:an.floor,imps:an.imps,
+    full:CFG.full?seg.x:null};
+  S.pend={feel:null,little:false,dirx:null,dirn:null,big:false};
+  S.state="label";beep("stop");
+  setMsg(an.imps.length?"打音 "+an.imps.length+"件。打感を言ってください":"打音が見つかりません。打感を言うか、取り消してください");
+  upd();
+}
+function armCommit(){
+  clearTimeout(S.timer);
+  if(S.state==="label"&&S.pend.feel)S.timer=setTimeout(function(){if(S.state==="label"&&S.pend.feel)commitShot()},CFG.wait*1000);
+  upd();
+}
+function pickFeel(k){
+  if(S.state==="label"){S.pend.feel=S.pend.feel===k?null:k;armCommit();return}
+  /* 待機中に押したときは、直前の1球の打感を直す */
+  var s=lastShot();if(s&&FMAP[k]){s.feel=k;persistShot(s);setMsg("直前の1球の打感を直しました");speak(sayShot(s));upd()}
+}
+function dirKey(p){
+  var x=p.dirx;
+  if(x==null&&p.dirn){
+    var k=p.dirn;if(p.big&&k==="h1")k="h2";if(p.big&&k==="s1")k="s2";return k;
+  }
+  if(x==null)return null;
+  if(CFG.hand==="L")x=-x;
+  var hit=DIRS.filter(function(d){return d.x===x})[0];return hit?hit.k:null;
+}
+function commitShot(unlabeled){
+  clearTimeout(S.timer);
+  if(S.state!=="label"||!S.cur)return;
+  var c=S.cur,p=S.pend,d=new Date(c.t),id=stamp(d),n=0;
+  while(SHOTS.some(function(s){return s.id===id+(n?"_"+n:"")}))n++;
+  if(n)id=id+"_"+n;
+  var sel=0,i;for(i=1;i<c.imps.length;i++)if(c.imps[i].peakDb>c.imps[sel].peakDb)sel=i;
+  var shot={id:id,ts:c.t,date:ymd(d),time:hm(d),club:c.club,level:c.level||"",feel:unlabeled?"":p.feel||"",little:!!p.little,dir:dirKey(p)||"",
+    mode:CFG.mode,hand:CFG.hand,dev:AU.label||"",sr:c.sr,sec:c.sec,floor:c.floor,sel:sel,deleted:false,demo:!!c.demo,
+    imp:c.imps.map(function(m,j){return{t:m.t,peakDb:m.peakDb,snr:m.snr,cent:m.cent,bands:m.bands,rise:m.rise,decay:m.decay,env:m.env,clip:id+"_"+(j+1)+".wav"}}),
+    full:c.full?id+"_full.wav":""};
+  var puts=[dbPut("shots",shot)];
+  c.imps.forEach(function(m,j){if(m.clip)puts.push(dbPut("clips",{id:id+"_"+(j+1),shot:id,wav:encodeWav(m.clip,c.sr)}))});
+  if(c.full)puts.push(dbPut("clips",{id:id+"_full",shot:id,wav:encodeWav(c.full,c.sr)}));
+  SHOTS.push(shot);S.last=id;S.cur=null;S.pend=null;S.state="idle";
+  Promise.all(puts).then(function(){syncShot(shot)}).catch(function(e){setMsg("保存に失敗しました: "+e);upd()});
+  beep("ok");
+  setMsg(shot.feel?"記録しました: "+shotLabel(shot):"打感なしで記録しました(検証には使いません)");
+  speak(sayShot(shot));
+  upd();
+}
+/* 復唱の文: 番手 + 打感(少し)+ 球の曲がり。番手は必ず言う */
+function sayShot(s){return clubSay(s.club)+"、"+(feelName(s)||"打感なし")+(s.dir?"、"+dirName(s.dir,s.hand):"")}
+/* 音の見本(本番のアプリで使う手本の音)。保存エリアの「音の見本\打感名\」へ、選んだ打音の音を複写する */
+function setRef(s,v){s.ref=!!v;persistShot(s);setMsg(v?"音の見本にしました: "+shotLabel(s):"音の見本から外しました");speak((v?"音の見本に登録。":"音の見本から外しました。")+sayShot(s));upd()}
+/* 直した・消したときも、ドライブ側(保存エリア)へ同じ内容を送り直す */
+function persistShot(s){s.synced=false;return dbPut("shots",s).then(function(){syncShot(s)}).catch(function(e){setMsg("保存に失敗しました: "+e)})}
+
+/* ============================================================
+   ドライブの保存エリアへ送る
+   パソコンの「保存サーバー」(dakan_server.py)と、このページがつながっているとき、1球ごとに自動で
+   F:\マイドライブ\26.ゴルフ打感分析\02_データ置き場\球データ\ へ書き込む(Googleドライブが同期)。
+   つながっていないとき(練習場など)は、あとで ZIP を共有してドライブに入れ、取り込みで合流させる。
+   ============================================================ */
+var SRV={ok:false,root:"",busy:false,err:"",last:""};
+/* スマホから開くときの合言葉。保存サーバーが表示する URL の ?k=… を、この端末に覚えさせる */
+var API_KEY=(function(){try{var m=location.search.match(/[?&]k=([0-9a-f]+)/);if(m)localStorage.setItem("dk-key",m[1]);return localStorage.getItem("dk-key")||""}catch(e){return""}})();
+function apiH(h){h=h||{};if(API_KEY)h["X-Dakan-Key"]=API_KEY;return h}
+function srvPing(){
+  return fetch("api/ping",{cache:"no-store",headers:apiH()}).then(function(r){return r.json()}).then(function(j){
+    var was=SRV.ok;SRV.ok=!!(j&&j.ok);SRV.root=j&&j.root||"";if(SRV.ok&&!was)syncAll();upd();
+  }).catch(function(){var was=SRV.ok;SRV.ok=false;if(was)upd()});
+}
+function blobB64(b){return new Promise(function(ok,ng){var r=new FileReader();r.onload=function(){ok(String(r.result).split(",")[1]||"")};r.onerror=function(){ng(r.error)};r.readAsDataURL(b)})}
+/* 取り消し・削除: この端末の記録と音を消す。ドライブ側は、消さずに「削除確認」フォルダーへ移す(サーバーがやる) */
+function eraseShot(s){
+  var ids=(s.imp||[]).map(function(m,j){return s.id+"_"+(j+1)});if(s.full)ids.push(s.id+"_full");
+  var jobs=ids.map(function(id){return dbDel("clips",id)});
+  if(!s.clipsSynced&&!s.synced){SHOTS=SHOTS.filter(function(x){return x!==s});jobs.push(dbDel("shots",s.id))}
+  else{s.deleted=true;s.erase=true;s.imp=[];s.full="";s.synced=false;jobs.push(dbPut("shots",s))}
+  return Promise.all(jobs).then(function(){if(s.erase)return syncShot(s)}).catch(function(e){setMsg("消去に失敗しました: "+e)});
+}
+function sendErase(s){
+  return fetch("api/delete",{method:"POST",headers:apiH({"Content-Type":"application/json"}),body:JSON.stringify({id:s.id,date:s.date})})
+    .then(function(r){return r.json()}).then(function(j){
+      if(!j.ok)throw new Error(j.error||"移せません");
+      SHOTS=SHOTS.filter(function(x){return x!==s});return dbDel("shots",s.id).then(function(){SRV.err="";upd();return true});
+    }).catch(function(e){SRV.err="ドライブ側の取り消しを送れません: "+(e&&e.message||e);upd();return false});
+}
+function syncShot(s){
+  if(!SRV.ok||s.demo)return Promise.resolve(false);
+  if(s.erase)return sendErase(s);
+  var names=s.imp.map(function(m,j){return s.id+"_"+(j+1)});if(s.full)names.push(s.id+"_full");
+  var get=s.clipsSynced?Promise.resolve({}):Promise.all(names.map(function(n){return dbGet("clips",n).then(function(c){return c?blobB64(c.wav).then(function(b){return[n+".wav",b]}):null})})).then(function(a){var o={};a.forEach(function(p){if(p)o[p[0]]=p[1]});return o});
+  return get.then(function(clips){
+    return fetch("api/shot",{method:"POST",headers:apiH({"Content-Type":"application/json"}),body:JSON.stringify({shot:s,clips:clips})})
+  }).then(function(r){return r.json()}).then(function(j){
+    if(!j.ok)throw new Error(j.error||"保存できません");
+    s.synced=true;s.clipsSynced=true;SRV.err="";SRV.last=s.id;return dbPut("shots",s).then(function(){upd();return true});
+  }).catch(function(e){SRV.err="ドライブへ送れません: "+(e&&e.message||e);upd();return false});
+}
+function syncAll(){
+  if(!SRV.ok||SRV.busy)return Promise.resolve();
+  SRV.busy=true;
+  var todo=SHOTS.filter(function(s){return!s.synced&&!s.demo}).slice();
+  return todo.reduce(function(p,s){return p.then(function(){return syncShot(s)})},Promise.resolve()).then(function(){SRV.busy=false;upd()});
+}
+function unsyncedCount(){return SHOTS.filter(function(s){return!s.synced&&!s.demo}).length}
+function lastShot(){for(var i=SHOTS.length-1;i>=0;i--)if(!SHOTS[i].deleted)return SHOTS[i];return null}
+/* 取り消し: 録音中・打感待ちなら、その1球の打感と音を保存せずに捨てる。待機中なら、直前に記録した1球(打感と音)を消去する */
+function doUndo(){
+  clearTimeout(S.timer);
+  if(S.state==="rec"){S.state="idle";S.rec=null;beep("undo");setMsg("録音を取り消しました(音は保存していません)");speak("取り消しました");upd();return}
+  if(S.state==="label"){S.state="idle";S.cur=null;S.pend=null;beep("undo");setMsg("この1球を取り消しました(打感も音も保存していません)");speak("取り消しました");upd();return}
+  var s=lastShot();
+  if(s){var lb=shotLabel(s),say=sayShot(s);eraseShot(s);beep("undo");setMsg("直前の1球を消去しました: "+lb);speak("取り消しました。"+say)}
+  upd();
+}
+function feelName(s){return FMAP[s.feel]?(s.little?"少し":"")+FMAP[s.feel].n:""}
+function dirName(k,hand){
+  var d=DMAP[k];if(!d)return"";var x=hand==="L"?-d.x:d.x;
+  return x?(x<0?"左":"右")+["","小","中","大"][Math.abs(x)]:"ストレート";
+}
+function shotLabel(s){return s.club+" "+(feelName(s)||"打感なし")+(s.dir?" "+dirName(s.dir,s.hand):"")}
+
+/* ============================================================
+   表示
+   ============================================================ */
+var TABS=[["rec","収集"],["list","記録"],["chk","検証"],["set","設定・機器"]];
+function upd(){render()}
+function stateInfo(){
+  if(!AU.on)return{c:"",t:"マイクが止まっています"};
+  if(S.state==="rec")return{c:"rec",t:"録音中"};
+  if(S.state==="label")return{c:"lab",t:"打感を言ってください"};
+  return{c:"on",t:"待機中(「スタート」で録音)"};
+}
+function renderRec(){
+  var si=stateInfo(),h="",today=ymd(new Date());
+  var todays=SHOTS.filter(function(s){return!s.deleted&&s.date===today&&!s.demo}),lab=todays.filter(function(s){return s.feel}).length;
+  h+='<div class="score"><div><b>'+todays.length+'<span>球</span></b><i>今日の記録</i></div><div><b>'+lab+'<span>球</span></b><i>打感つき</i></div><div><b>'+(S.state==="rec"?LV.hits:"-")+'<span>件</span></b><i>録音中の打音</i></div></div>';
+  h+='<div class="card"><div class="state"><span class="dot '+si.c+'"></span><b>'+si.t+'</b></div>';
+  h+='<div class="meter" aria-label="音量"><i id="mI"></i><u id="mH"></u><s id="mT"></s></div>';
+  h+='<div class="row"><span class="note" id="mV">-</span><span class="note" style="margin-left:auto">'+esc(AU.on?(AU.label||"入力")+" / "+AU.sr+"Hz":"")+'</span></div>';
+  if(S.msg)h+='<div class="okbox">'+esc(S.msg)+'</div>';
+  if(SP.err)h+='<div class="alert">'+esc(SP.err)+'</div>';
+  if(AU.err)h+='<div class="alert">'+esc(AU.err)+'</div>';
+  h+=AU.on?'<button class="pbtn end" data-act="micoff">マイクを止める</button>':'<button class="pbtn" data-act="micon">マイクを開始(声の認識もはじめます)</button>';
+  h+='</div>';
+  var un=unsyncedCount();
+  h+='<div class="card"><p class="lbl">ドライブの保存エリア</p>'+(SRV.ok?'<b>自動で保存中</b><span class="note">'+esc(SRV.root)+(un?' / 未送信 '+un+'球':' / すべて送信済み')+'</span>':'<b>この端末の中に保存中(ドライブへは未接続)</b><span class="note">未送信 '+un+'球。「設定・機器」の「ドライブへ共有」で ZIP を送り、パソコンで取り込みます。</span>')+(SRV.err?'<span class="note" style="color:var(--danger)">'+esc(SRV.err)+'</span>':'')+'</div>';
+  h+='<div><p class="lbl">レベル(必須。記録に紐づきます)</p><select class="field" id="lvSel"><option value="">選んでください</option>'+LEVELS.map(function(l){return'<option value="'+l+'"'+(CFG.level===l?" selected":"")+'>'+l+'</option>'}).join("")+'</select></div>';
+  h+='<div><p class="lbl">番手(言い直すまで同じ)</p><div class="clubs">'+CFG.clubs.map(function(c){return'<button data-act="club" data-k="'+c+'" aria-pressed="'+(CFG.club===c)+'">'+c+'</button>'}).join("")+'</div></div>';
+  h+=S.state==="rec"?'<button class="big rec" data-act="stop">ストップ</button>':'<button class="big" data-act="start"'+(AU.on&&CFG.level?"":" disabled")+'>スタート</button>';
+  var p=S.pend||{},canLab=S.state==="label";
+  h+='<div><p class="lbl">打感'+(canLab?'(ストップの後に選ぶ)':'(待機中に押すと、直前の1球を直す)')+'</p><button class="little" data-act="little" aria-pressed="'+(canLab?!!p.little:false)+'"'+(canLab?"":" disabled")+'>少し(押してから打感を選ぶ)</button><div class="feels" style="margin-top:6px">'
+    +FEELS.map(function(f){var on=canLab&&p.feel===f.k;return'<button data-act="feel" data-k="'+f.k+'" aria-pressed="'+on+'"><i style="background:var('+f.c+')"></i>'+(canLab&&p.little&&f.k!=="just"?"少し":"")+f.n+'</button>'}).join("")+'</div></div>';
+  h+='<div><p class="lbl">球の曲がり(言わなくても記録できます)</p><div class="dirs">'+DIRS.map(function(d){var k=dirKey(p||{});return'<button data-act="dir" data-k="'+d.k+'" aria-pressed="'+(canLab&&k===d.k)+'"'+(canLab?"":" disabled")+'>'+d.s+'</button>'}).join("")+'</div></div>';
+  h+='<div class="row">'+(canLab?'<button class="btn" data-act="commit">記録する</button>':'')+'<button class="ghost warn" data-act="undo">取り消し</button></div>';
+  h+='<div class="heard" id="hd">'+(S.heard?'聞き取り: '+esc(S.heard):'声の例: 「7番」「スタート」…打つ…「ストップ」「少しダフリ 左小」「取り消し」')+'</div>';
+  var l=lastShot();
+  if(S.said)h+='<div class="okbox">復唱: '+esc(S.said)+'</div>';
+  if(l)h+='<div class="card"><p class="lbl">直前の1球</p><b>'+esc(shotLabel(l))+(l.level?'<span class="tag">'+esc(l.level)+'</span>':'')+(l.ref?'<span class="tag">音の見本</span>':'')+'</b><span class="note">'+l.time+' / 打音候補 '+l.imp.length+'件'+(l.imp.length?' / 最大 '+f1(l.imp[l.sel].peakDb)+' dBFS':'')+'</span><div class="row"><button class="ghost" data-act="play" data-id="'+l.id+'" data-n="'+l.sel+'">▶ 打音を聞く</button><button class="ghost" data-act="lastref">'+(l.ref?'音の見本から外す':'音の見本にする')+'</button><button class="ghost warn" data-act="lastdel">打感と音を消去</button></div></div>';
+  return h;
+}
+function envSvg(env,w,h){
+  var n=env.length,bw=w/n,s='<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true">';
+  for(var i=0;i<n;i++){var bh=Math.max(1,env[i]*h);s+='<rect x="'+(i*bw+0.5)+'" y="'+(h-bh)+'" width="'+(bw-1)+'" height="'+bh+'" rx="1" fill="var(--accent)"/>'}
+  return s+"</svg>";
+}
+function renderList(){
+  var F=S.lf||{};
+  var list=SHOTS.filter(function(s){return!s.deleted&&(!F.feel||s.feel===F.feel)&&(!F.club||s.club===F.club)&&(!F.level||s.level===F.level)&&(!F.ref||s.ref)}).slice().reverse(),h="";
+  h+='<div class="card"><h2>履歴(1球ずつ。打感と打音を確認)</h2><div class="row"><select class="field" id="lfFeel" style="flex:1"><option value="">打感: すべて</option>'+FEELS.map(function(f){return'<option value="'+f.k+'"'+(F.feel===f.k?" selected":"")+'>'+f.n+'</option>'}).join("")+'</select><select class="field" id="lfClub" style="flex:1"><option value="">番手: すべて</option>'+CFG.clubs.map(function(c){return'<option value="'+c+'"'+(F.club===c?" selected":"")+'>'+c+'</option>'}).join("")+'</select></div><div class="row"><select class="field" id="lfLevel" style="flex:1"><option value="">レベル: すべて</option>'+LEVELS.map(function(l){return'<option value="'+l+'"'+(F.level===l?" selected":"")+'>'+l+'</option>'}).join("")+'</select><label class="note" style="flex:1"><input type="checkbox" id="lfRef"'+(F.ref?" checked":"")+'> 音の見本だけ</label></div></div>';
+  h+='<div class="card"><h2>記録('+list.length+'球)</h2><div class="row"><button class="btn" data-act="zip">書き出し(ZIP)</button><button class="ghost" data-act="csv">CSVだけ</button></div><p class="note">ZIP = 球の表(CSV・JSON)+音の切り出し(WAV)。「02_データ置き場」に入れてください。</p></div>';
+  if(!list.length)return h+'<div class="empty">まだ記録がありません</div>';
+  var lastDate="";
+  list.slice(0,200).forEach(function(s){
+    if(s.date!==lastDate){h+='<p class="lbl" style="margin-top:6px">'+s.date+'</p>';lastDate=s.date}
+    var open=S.open[s.id]?" open":"";
+    h+='<details class="sess" data-id="'+s.id+'"'+open+'><summary><span><b>'+esc(s.club)+'</b> '+esc(feelName(s)||"打感なし")+(s.dir?' <span class="note">'+esc(dirName(s.dir,s.hand))+'</span>':'')+(s.level?'<span class="tag">'+esc(s.level)+'</span>':'')+(s.ref?'<span class="tag">音の見本</span>':'')+(s.demo?'<span class="tag">試験用</span>':'')+'</span><span class="meta">'+s.time+'<br>打音 '+s.imp.length+'件'+(!s.demo&&!s.synced?' / 未送信':'')+'</span></summary><div class="inner">';
+    if(S.open[s.id]){
+      s.imp.forEach(function(m,j){
+        h+='<div class="cand'+(j===s.sel?" sel":"")+'">'+envSvg(m.env,96,28)+'<span>'+f1(m.peakDb)+' dBFS / 重心 '+m.cent+' Hz<br>余裕 '+f1(m.snr)+' dB / 減衰 '+m.decay+' ms</span><button class="ghost" data-act="play" data-id="'+s.id+'" data-n="'+j+'">▶</button>'+(j===s.sel?'':'<button class="ghost" data-act="pickimp" data-id="'+s.id+'" data-n="'+j+'">これが自分</button>')+'</div>';
+      });
+      if(!s.imp.length)h+='<p class="note">打音が見つかっていません</p>';
+      h+='<div class="row"><button class="ghost" data-act="ref" data-id="'+s.id+'">'+(s.ref?'音の見本から外す':'音の見本にする')+'</button>'+(s.manual?'<span class="note">打音は手で選択</span>':'')+'</div>';
+      h+='<div class="row"><select class="field" style="flex:1" data-act="relabel" data-id="'+s.id+'"><option value="">打感を直す…</option>'+FEELS.map(function(f){return'<option value="'+f.k+'">'+f.n+'</option>'}).join("")+'</select><select class="field" style="flex:1" data-act="relevel" data-id="'+s.id+'"><option value="">レベルを直す…</option>'+LEVELS.map(function(l){return'<option value="'+l+'">'+l+'</option>'}).join("")+'</select><button class="ghost warn" data-act="del" data-id="'+s.id+'">削除</button></div>';
+    }
+    h+='</div></details>';
+  });
+  if(list.length>200)h+='<p class="note">新しい200球までを表示しています(書き出しは全部)。</p>';
+  return h;
+}
+
+/* ---------- 検証: 打感ごとの音の特徴と、特徴から打感を当てられるかの目安 ---------- */
+function featOf(m){return[Math.log(Math.max(100,m.cent||1000))].concat(m.bands||[0,0,0,0,0],[Math.log(1+(m.decay||0)),Math.log(1+(m.rise||0))])}
+function verify(club,withDemo,level){
+  var rows=SHOTS.filter(function(s){return!s.deleted&&s.feel&&s.imp&&s.imp.length&&(withDemo||!s.demo)&&(!club||s.club===club)&&(!level||s.level===level)});
+  var cnt={};rows.forEach(function(s){cnt[s.feel]=(cnt[s.feel]||0)+1});
+  var keep=Object.keys(cnt).filter(function(k){return cnt[k]>=3});
+  var items=rows.filter(function(s){return keep.indexOf(s.feel)>=0}).map(function(s){return{y:s.feel,f:featOf(s.imp[s.sel||0]),m:s.imp[s.sel||0]}});
+  var out={total:rows.length,cnt:cnt,keep:keep,n:items.length,acc:null,base:null,conf:null,stat:{}};
+  keep.forEach(function(k){
+    var ms=items.filter(function(it){return it.y===k}).map(function(it){return it.m});
+    function avg(fn){var s=0;ms.forEach(function(m){s+=fn(m)});return s/ms.length}
+    out.stat[k]={n:ms.length,db:avg(function(m){return m.peakDb}),cent:avg(function(m){return m.cent}),hi:avg(function(m){return m.bands[3]+m.bands[4]}),dec:avg(function(m){return m.decay}),
+      bd:[0,1,2,3,4].map(function(b){return avg(function(m){return m.bands[b]})})};
+  });
+  if(keep.length<2||items.length<8)return out;
+  var d=items[0].f.length,mu=[],sd=[],j,i;
+  for(j=0;j<d;j++){var s=0;items.forEach(function(it){s+=it.f[j]});mu[j]=s/items.length;var v=0;items.forEach(function(it){v+=Math.pow(it.f[j]-mu[j],2)});sd[j]=Math.sqrt(v/items.length)||1}
+  var Z=items.map(function(it){return it.f.map(function(v,k){return(v-mu[k])/sd[k]})});
+  var conf={};keep.forEach(function(a){conf[a]={};keep.forEach(function(b){conf[a][b]=0})});
+  var ok=0;
+  for(i=0;i<items.length;i++){
+    var best=-1,bd=1e18;
+    for(j=0;j<items.length;j++){if(j===i)continue;var dd=0;for(var k=0;k<d;k++){var t=Z[i][k]-Z[j][k];dd+=t*t}if(dd<bd){bd=dd;best=j}}
+    var pr=items[best].y;conf[items[i].y][pr]++;if(pr===items[i].y)ok++;
+  }
+  var mx=0;keep.forEach(function(k){if(cnt[k]>mx)mx=cnt[k]});
+  out.acc=ok/items.length;out.base=mx/items.length;out.conf=conf;
+  return out;
+}
+/* 他者の音との分離の検証: 録音区間に入った打音の候補どうしの音量差(自分の打音と他の音)を調べる */
+function sepStats(club,demo,lvl){
+  var rows=SHOTS.filter(function(s){return!s.deleted&&(demo||!s.demo)&&(!club||s.club===club)&&(!lvl||s.level===lvl)});
+  var all=rows.filter(function(s){return s.imp&&s.imp.length>=1}),multi=all.filter(function(s){return s.imp.length>=2});
+  var r={n:rows.length,all:all.length,none:rows.length-all.length,multi:multi.length,bins:[0,0,0,0],gapSum:0,sep:0,man:0,manOk:0,manMiss:0,missGap:0,snr:0,floor:0,nf:0};
+  multi.forEach(function(s){
+    var a=s.imp.map(function(m){return m.peakDb}).sort(function(p,q){return q-p}),g=a[0]-a[1];
+    r.gapSum+=g;r.bins[g<6?0:g<12?1:g<20?2:3]++;if(g>=10)r.sep++;
+  });
+  all.forEach(function(s){
+    var m=s.imp[s.sel||0];if(m){r.snr+=m.snr;r.nf++}r.floor+=s.floor||0;
+    if(s.manual&&s.imp.length>=2){
+      r.man++;var mx=0;s.imp.forEach(function(q,j){if(q.peakDb>s.imp[mx].peakDb)mx=j});
+      if(mx===s.sel)r.manOk++;else{r.manMiss++;r.missGap+=s.imp[mx].peakDb-s.imp[s.sel].peakDb}
+    }
+  });
+  return r;
+}
+function renderSep(club,demo,lvl){
+  var r=sepStats(club,demo,lvl),h='<div class="card"><h2>他者の音との分離の検証</h2>';
+  if(!r.all){return h+'<p class="note">打音の入った記録がまだありません。他の打席の音が入りやすい場所で、数十球 集めると、分離できるかが分かります。</p></div>'}
+  h+='<div class="kv"><i>打音が見つかった球</i><b>'+r.all+' / '+r.n+'</b><i>打音が見つからなかった球</i><b>'+r.none+'</b><i>他の音も入った球(打音が2件以上)</i><b>'+r.multi+' ('+Math.round(r.multi/r.all*100)+'%)</b>'
+    +'<i>自分の打音の余裕(周囲の音との差)の平均</i><b>'+(r.nf?f1(r.snr/r.nf)+' dB':'-')+'</b></div>';
+  if(r.multi){
+    h+='<p class="lbl" style="margin-top:6px">自分の音(最大)と、次に大きい他の音の差</p><div class="kv"><i>平均</i><b>'+f1(r.gapSum/r.multi)+' dB</b><i>10 dB以上(音量で分けやすい)</i><b>'+r.sep+' / '+r.multi+' ('+Math.round(r.sep/r.multi*100)+'%)</b></div>';
+    var bl=["6 dB未満(分けにくい)","6〜12 dB","12〜20 dB","20 dB以上(分けやすい)"],mx=Math.max.apply(null,r.bins)||1;
+    r.bins.forEach(function(n,i){h+='<div class="sb" style="grid-template-columns:130px 1fr 30px"><span class="note">'+bl[i]+'</span><div class="bar"><span style="display:block;height:18px;width:'+Math.round(n/mx*100)+'%;background:var(--accent);border-radius:4px;min-width:'+(n?3:0)+'px"></span></div><em>'+n+'</em></div>'});
+  }
+  h+='<p class="lbl" style="margin-top:6px">自分の打音を手で選んだ球との照合</p>';
+  if(!r.man)h+='<p class="note">記録の一覧の「これが自分」で選び直した球が、まだありません。他の音が入った球で、自分の打音を手で選ぶと、「最も大きい音=自分」で合っているかを確かめられます。</p>';
+  else h+='<div class="kv"><i>手で選んだ球</i><b>'+r.man+'</b><i>最も大きい音が自分の音だった率</i><b>'+Math.round(r.manOk/r.man*100)+'%</b>'+(r.manMiss?'<i>外れた球の、他者の音との差(平均)</i><b>他者が '+f1(r.missGap/r.manMiss)+' dB 大きい</b>':'')+'</div>';
+  h+='<p class="note">見方: 差が大きく、「最も大きい音=自分」の率が高ければ、音量だけで他者の音を除けます。外れる球が多いなら、マイクを打点に寄せる、指向性のあるマイクにするなど、配置の見直しが要ります。判断の目安(10 dB)は筆者の推定です。</p></div>';
+  return h;
+}
+function renderChk(){
+  var club=S.chkClub||"",demo=!!S.chkDemo,lvl=S.chkLevel||"",h="";
+  var v=verify(club,demo,lvl);
+  h+='<div class="card"><h2>検証(データが貯まったときの確認)</h2><div class="row"><select class="field" id="chkClub" style="flex:1"><option value="">番手: すべて</option>'+CFG.clubs.map(function(c){return'<option value="'+c+'"'+(club===c?" selected":"")+'>'+c+'</option>'}).join("")+'</select><select class="field" id="chkLevel" style="flex:1"><option value="">レベル: すべて</option>'+LEVELS.map(function(l){return'<option value="'+l+'"'+(lvl===l?" selected":"")+'>'+l+'</option>'}).join("")+'</select></div>'
+    +'<label class="note"><input type="checkbox" id="chkDemo"'+(demo?" checked":"")+'> 試験用データも含める(動作確認用。結果は意味を持ちません)</label></div>';
+  h+='<div class="card"><h2>打感ごとの音の特徴(平均)</h2>';
+  var ks=FEELS.filter(function(f){return v.cnt[f.k]});
+  if(!ks.length)h+='<p class="note">打感つきで打音のある記録がまだありません。</p>';
+  else{
+    h+='<div class="scroll"><table><thead><tr><th></th><th>球数</th><th>音量dBFS</th><th>重心Hz</th><th>高音割合</th><th>減衰ms</th></tr></thead><tbody>';
+    ks.forEach(function(f){var st=v.stat[f.k];
+      h+='<tr><th><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var('+f.c+');margin-right:4px"></i>'+f.n+'</th><td>'+v.cnt[f.k]+'</td>'+(st?'<td>'+f1(st.db)+'</td><td>'+Math.round(st.cent)+'</td><td>'+Math.round(st.hi*100)+'%</td><td>'+Math.round(st.dec)+'</td>':'<td colspan="4">3球未満</td>')+'</tr>'});
+    h+='</tbody></table></div><p class="note">音量は、マイクと打点の距離で変わります。打感の違いが音の違いとして出ているかを見る表です。</p>';
+    /* 音の高さの分布: 打感ごとに、5つの音域(200-1k / 1-2k / 2-4k / 4-8k / 8k以上Hz)の割合を並べる */
+    var bc=["#7aa6d8","#4f86c6","#e0a43a","#d8703a","#a8362c"],bn=["200-1k","1-2k","2-4k","4-8k","8k以上"];
+    h+='<p class="lbl" style="margin-top:6px">音の高さの分布(打感ごとの平均。右ほど高い音の割合が多い)</p>';
+    ks.forEach(function(f){var st=v.stat[f.k];if(!st)return;
+      h+='<div class="sb" style="grid-template-columns:70px 1fr"><b style="font-size:13px">'+f.n.replace(/\(.*\)/,"")+'</b><svg viewBox="0 0 100 12" preserveAspectRatio="none" style="width:100%;height:20px;border-radius:4px;overflow:hidden">'+(function(){var x=0,s="";st.bd.forEach(function(p,i){var w=p*100;s+='<rect x="'+x+'" y="0" width="'+w+'" height="12" fill="'+bc[i]+'"/>';x+=w});return s})()+'</svg></div>'});
+    h+='<div class="legend" style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--ink2)">'+bn.map(function(n,i){return'<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:'+bc[i]+';margin-right:3px"></i>'+n+' Hz</span>'}).join("")+'</div>';
+  }
+  h+='</div>';
+  h+='<div class="card"><h2>音から打感を当てられるか(目安)</h2>';
+  if(v.acc==null)h+='<p class="note">3球以上ある打感が2種類以上、合計8球以上になると計算します。現在: 対象 '+v.n+'球 / '+v.keep.length+'種類。</p>';
+  else{
+    h+='<div class="kv"><i>音の特徴で最も近い球から当てた正解率</i><b>'+Math.round(v.acc*100)+'%</b><i>いちばん多い打感を毎回答えた場合</i><b>'+Math.round(v.base*100)+'%</b></div>';
+    h+='<div class="scroll"><table><thead><tr><th>実際＼推定</th>'+v.keep.map(function(k){return'<th>'+FMAP[k].n.replace(/\(.*\)/,"")+'</th>'}).join("")+'</tr></thead><tbody>';
+    v.keep.forEach(function(a){h+='<tr><th>'+FMAP[a].n.replace(/\(.*\)/,"")+'</th>'+v.keep.map(function(b){return'<td'+(a===b?' style="background:var(--tint);font-weight:700"':'')+'>'+v.conf[a][b]+'</td>'}).join("")+'</tr>'});
+    h+='</tbody></table></div>';
+    var minN=999;v.keep.forEach(function(k){if(v.cnt[k]<minN)minN=v.cnt[k]});
+    h+='<p class="note">'+(minN<20?'まだ球数が少ないため、この数字は参考です(1つの打感あたり20球以上が目安=筆者の推定)。':'球数は目安を超えています。')+' 正解率が「毎回答えた場合」を大きく上回れば、音に打感の手がかりがあります。</p>';
+  }
+  h+='</div>';
+  h+=renderSep(club,demo,lvl);
+  return h;
+}
+function renderSet(){
+  var h="";
+  h+='<div class="card"><h2>入力のしかた</h2><div class="seg"><button data-act="mode" data-k="A" aria-pressed="'+(CFG.mode==="A")+'">A ハンズフリーだけ</button><button data-act="mode" data-k="B" aria-pressed="'+(CFG.mode==="B")+'">B 分担(本体=打音)</button></div>'
+    +'<p class="note">A: 1本のマイク(イヤホン等)で打音も声も取ります。B: 打音は下で選んだマイク(スマホ本体など)、声は端末の標準の入力(イヤホン)。B が動くかは、下の「機器テスト」で確かめます。</p>';
+  h+='<p class="lbl">打音を取るマイク(B のとき使用)</p><div class="row"><select class="field" id="devSel" style="flex:1"><option value="">標準</option>'+(S.devs||[]).map(function(d){return'<option value="'+esc(d.deviceId)+'"'+(CFG.devId===d.deviceId?" selected":"")+'>'+esc(d.label||"入力")+'</option>'}).join("")+'</select><button class="ghost" data-act="devs">一覧を更新</button></div>';
+  h+='<p class="note">変更後は、マイクを止めてもう一度開始してください。</p></div>';
+  h+='<div class="card"><h2>調整</h2>';
+  h+='<div><p class="lbl">打音の検出しきい値: '+CFG.thr+' dB(小さいほど拾いやすい)</p><input type="range" id="cThr" min="8" max="30" value="'+CFG.thr+'"></div>';
+  h+='<div><p class="lbl">「スタート」の前から残す秒数: '+CFG.pre+' 秒</p><input type="range" id="cPre" min="0" max="3" step="0.5" value="'+CFG.pre+'"></div>';
+  h+='<div><p class="lbl">打感のあと、続きの言葉を待つ秒数: '+CFG.wait+' 秒</p><input type="range" id="cWait" min="0.5" max="4" step="0.1" value="'+CFG.wait+'"></div>';
+  h+='<div class="seg"><button data-act="hand" data-k="R" aria-pressed="'+(CFG.hand==="R")+'">右打ち</button><button data-act="hand" data-k="L" aria-pressed="'+(CFG.hand==="L")+'">左打ち</button></div>';
+  h+='<label class="note"><input type="checkbox" id="cBeep"'+(CFG.beep?" checked":"")+'> 合図音を鳴らす(スタート/ストップ/記録)</label>';
+  h+='<label class="note"><input type="checkbox" id="cSay"'+(CFG.say?" checked":"")+'> 記録したら復唱する(番手・打感・球の曲がりを読み上げ)</label>';
+  h+='<label class="note"><input type="checkbox" id="cFull"'+(CFG.full?" checked":"")+'> 区間全体の音も保存する(容量が増えます。あとで検出をやり直したいとき)</label></div>';
+  h+='<div class="card"><h2>機器テスト(購入や本番の前に)</h2><p class="note">マイクと声の認識が同時に動くか、10秒間確かめます。始めたら「スタート」「ストップ」と声を出してください。</p><button class="btn" data-act="devtest"'+(S.testing?" disabled":"")+'>'+(S.testing?"テスト中…":"同時動作を試す")+'</button>'
+    +(S.testRes?'<textarea readonly id="testRes">'+esc(S.testRes)+'</textarea>':'')+'</div>';
+  h+='<div class="card"><h2>データ</h2><p class="note">ドライブの保存エリア: '+(SRV.ok?'自動保存(接続中)/ 未送信 '+unsyncedCount()+'球':'未接続 / 未送信 '+unsyncedCount()+'球')+'</p><div class="row"><button class="btn" data-act="syncall"'+(SRV.ok?'':' disabled')+'>未送信を送る</button><button class="btn" data-act="share">ドライブへ共有(ZIP)</button></div><div class="row"><button class="ghost" data-act="zip">ZIPを保存</button><button class="ghost" data-act="demo">試験用データを入れる</button><button class="ghost warn" data-act="wipe">全部消す</button></div>'
+    +'<p class="note">保存先: このブラウザの中(IndexedDB)。定期的に ZIP を書き出して、ドライブの「02_データ置き場」に入れてください。ブラウザのデータ消去で消えます。</p></div>';
+  h+='<div class="card"><h2>このアプリについて</h2><p class="note">V'+VER+'('+VDATE+') 試作。打音から打感を当てられるかは、データを集めて検証する段階です(検証タブ)。</p><div id="selftest" class="note"></div></div>';
+  return h;
+}
+function render(){
+  var a=$("app");if(!a)return;
+  var top='<div class="top"><div class="brand"><img src="'+CHARA+'" alt="ゴルフAI練習ノートのキャラクター" width="80" height="80"><h1>GOLF 打感ラボ<small>打音と打感を紐づけて集める</small></h1></div><span class="ver">V'+VER+'</span></div>';
+  var body=({rec:renderRec,list:renderList,chk:renderChk,set:renderSet})[S.tab]();
+  /* 入力中の欄や開いている項目を壊さないよう、内容が変わったときだけ書き換える */
+  var html=top+body;
+  if(S._html!==html){var y=window.scrollY;a.innerHTML=html;S._html=html;window.scrollTo(0,y)}
+  $("tabs").innerHTML=TABS.map(function(t){return'<button data-act="tab" data-k="'+t[0]+'" aria-pressed="'+(S.tab===t[0])+'">'+t[1]+'</button>'}).join("");
+}
+/* 音量メーターだけは細かく更新(画面全体は書き換えない) */
+setInterval(function(){
+  var i=$("mI");if(!i)return;
+  var p=function(db){return Math.max(0,Math.min(100,(db+80)/80*100))};
+  i.style.width=p(AU.on?LV.db:-90)+"%";$("mH").style.left=p(AU.on?LV.hold:-90)+"%";
+  $("mT").style.left=p(-55)+"%";
+  var v=$("mV");if(v)v.textContent=AU.on?"音量 "+Math.round(LV.db)+" dBFS"+(performance.now()-LV.flash<600?"  ● 打音を検知":""):"マイクを開始すると音量が出ます";
+},100);
+
+/* ---------- 操作 ---------- */
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]");if(!b||b.tagName==="SELECT")return;
+  var a=b.getAttribute("data-act"),k=b.getAttribute("data-k"),id=b.getAttribute("data-id");
+  switch(a){
+    case "tab":S.tab=k;upd();window.scrollTo(0,0);break;
+    case "micon":
+      setMsg("");startAudio().then(function(){startSpeech();upd()}).catch(function(err){AU.err="マイクを開始できません: "+(err&&err.message||err);upd()});break;
+    case "micoff":stopSpeech();stopAudio();S.state="idle";upd();break;
+    case "club":setClub(k);break;
+    case "start":doStart();break;
+    case "stop":doStop();break;
+    case "feel":pickFeel(k);break;
+    case "little":if(S.state==="label"){S.pend.little=!S.pend.little;armCommit()}break;
+    case "dir":if(S.state==="label"){S.pend.big=false;var x=DMAP[k].x;S.pend.dirx=CFG.hand==="L"?-x:x;S.pend.dirn=null;armCommit()}break;
+    case "commit":commitShot();break;
+    case "undo":doUndo();break;
+    case "mode":CFG.mode=k;saveCfg();upd();break;
+    case "hand":CFG.hand=k;saveCfg();upd();break;
+    case "devs":listDevs();break;
+    case "zip":exportZip();break;
+    case "share":shareZip();break;
+    case "syncall":syncAll();break;
+    case "csv":exportCsvOnly();break;
+    case "play":playClub(id,+b.getAttribute("data-n"));break;
+    case "pickimp":var sh=SHOTS.filter(function(s){return s.id===id})[0];if(sh){sh.sel=+b.getAttribute("data-n");sh.manual=true;persistShot(sh);upd()}break;
+    case "del":var d=SHOTS.filter(function(s){return s.id===id})[0];if(d&&confirm("この1球の打感と音を消去しますか?(この端末から消えます。ドライブ側は「削除確認」フォルダーへ移します)")){eraseShot(d).then(upd)}break;
+    case "ref":var rs=SHOTS.filter(function(s){return s.id===id})[0];if(rs)setRef(rs,!rs.ref);break;
+    case "lastref":var lr=lastShot();if(lr)setRef(lr,!lr.ref);break;
+    case "lastdel":var ld=lastShot();if(ld)doUndo();break;
+    case "devtest":devTest();break;
+    case "demo":makeDemo();break;
+    case "wipe":if(confirm("記録と音を全部消します。先に ZIP を書き出しましたか?消すと元に戻せません。")){dbClear().then(function(){SHOTS=[];S.last=null;upd()})}break;
+  }
+});
+document.addEventListener("change",function(e){
+  var t=e.target,id=t.id,a=t.getAttribute&&t.getAttribute("data-act");
+  if(a==="relabel"&&t.value){var s=SHOTS.filter(function(x){return x.id===t.getAttribute("data-id")})[0];if(s){s.feel=t.value;persistShot(s);upd()}}
+  if(a==="relevel"&&t.value){var s2=SHOTS.filter(function(x){return x.id===t.getAttribute("data-id")})[0];if(s2){s2.level=t.value;persistShot(s2);upd()}}
+  if(id==="lvSel"){setLevel(t.value)}
+  if(id==="lfFeel"||id==="lfClub"||id==="lfLevel"||id==="lfRef"){S.lf=S.lf||{};S.lf[({lfFeel:"feel",lfClub:"club",lfLevel:"level",lfRef:"ref"})[id]]=id==="lfRef"?t.checked:t.value;upd()}
+  if(id==="cSay"){CFG.say=t.checked;saveCfg()}
+  if(id==="chkLevel"){S.chkLevel=t.value;upd()}
+  if(id==="chkClub"){S.chkClub=t.value;upd()}
+  if(id==="chkDemo"){S.chkDemo=t.checked;upd()}
+  if(id==="devSel"){CFG.devId=t.value;saveCfg()}
+  if(id==="cThr"){CFG.thr=+t.value;saveCfg();upd()}
+  if(id==="cPre"){CFG.pre=+t.value;saveCfg();upd()}
+  if(id==="cWait"){CFG.wait=+t.value;saveCfg();upd()}
+  if(id==="cBeep"){CFG.beep=t.checked;saveCfg()}
+  if(id==="cFull"){CFG.full=t.checked;saveCfg()}
+});
+document.addEventListener("toggle",function(e){
+  var d=e.target;if(d.tagName==="DETAILS"&&d.getAttribute("data-id")){var id=d.getAttribute("data-id");if(!!S.open[id]!==d.open){S.open[id]=d.open;upd()}}
+},true);
+function listDevs(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices){return}
+  navigator.mediaDevices.enumerateDevices().then(function(ds){S.devs=ds.filter(function(d){return d.kind==="audioinput"});upd()});
+}
+var PLAYING=null;
+function playClub(id,n){
+  var s=SHOTS.filter(function(x){return x.id===id})[0];if(!s)return;
+  dbGet("clips",id+"_"+(n+1)).then(function(c){
+    if(!c)return;if(PLAYING){try{PLAYING.pause()}catch(e){}}
+    PLAYING=new Audio(URL.createObjectURL(c.wav));PLAYING.play();
+  });
+}
+
+/* ============================================================
+   機器テスト(マイクと声の認識が同時に動くか)
+   ============================================================ */
+function devTest(){
+  S.testing=true;S.testRes="";upd();
+  var log=[],t0=performance.now(),b0=AU.blocks,wasOn=AU.on,r0={e:SP.events,r:SP.results,s:SP.starts,n:SP.ends,x:SP.lastErr};
+  var p=wasOn?Promise.resolve():startAudio();
+  p.then(function(){
+    if(!SP.rec)startSpeech();
+    b0=AU.blocks;r0={e:SP.events,r:SP.results,s:SP.starts,n:SP.ends,x:SP.lastErr};t0=performance.now();
+    var win=[],last=AU.blocks,iv=setInterval(function(){win.push(AU.blocks-last);last=AU.blocks},2000);
+    setTimeout(function(){
+      clearInterval(iv);
+      var sec=(performance.now()-t0)/1000,exp=AU.sr/512*2,blocks=AU.blocks-b0;
+      var okA=win.length>0&&win.every(function(w){return w>=exp*0.8});
+      var res=SP.results-r0.r,okS=SPR&&res>0;
+      var t="【機器テストの結果】"+new Date().toLocaleString("ja-JP")+"\n"
+        +"端末のブラウザ: "+navigator.userAgent+"\n"
+        +"入力: "+(AU.label||"不明")+" / "+AU.sr+"Hz / モード"+CFG.mode+"\n"
+        +"音の取り込み: 2秒あたり "+win.join(", ")+" ブロック(目安 "+Math.round(exp)+")→ "+(okA?"途切れず動作":"途切れあり/不足")+"\n"
+        +"声の認識: 開始 "+(SP.starts-r0.s)+"回 / 終了 "+(SP.ends-r0.n)+"回 / 結果 "+res+"件 / エラー "+(SP.lastErr||"なし")+" → "+(!SPR?"非対応":okS?"結果あり":"結果なし(声を出しましたか?)")+"\n"
+        +"同時動作の判定: "+(okA&&okS?"OK(同時に動きました)":"未確定または NG(上の行を確認)")+"\n"
+        +"※10秒間の1回の結果です。イヤホン接続あり/なしなど、条件を変えて繰り返してください。";
+      S.testRes=t;S.testing=false;if(!wasOn){stopSpeech();stopAudio()}upd();
+    },10000);
+  }).catch(function(err){S.testRes="マイクを開始できませんでした: "+(err&&err.message||err);S.testing=false;upd()});
+}
+
+/* ============================================================
+   書き出し(ZIP / CSV)
+   ============================================================ */
+var CRCT=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){var c=0xFFFFFFFF;for(var i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){
+  var enc=new TextEncoder(),parts=[],cen=[],off=0,d=new Date();
+  var dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  files.forEach(function(f){
+    var nm=enc.encode(f.name),crc=crc32(f.data),L=new DataView(new ArrayBuffer(30));
+    L.setUint32(0,0x04034b50,true);L.setUint16(4,20,true);L.setUint16(6,0x0800,true);L.setUint16(8,0,true);L.setUint16(10,tm,true);L.setUint16(12,dt,true);
+    L.setUint32(14,crc,true);L.setUint32(18,f.data.length,true);L.setUint32(22,f.data.length,true);L.setUint16(26,nm.length,true);L.setUint16(28,0,true);
+    parts.push(new Uint8Array(L.buffer),nm,f.data);
+    var C=new DataView(new ArrayBuffer(46));
+    C.setUint32(0,0x02014b50,true);C.setUint16(4,20,true);C.setUint16(6,20,true);C.setUint16(8,0x0800,true);C.setUint16(10,0,true);C.setUint16(12,tm,true);C.setUint16(14,dt,true);
+    C.setUint32(16,crc,true);C.setUint32(20,f.data.length,true);C.setUint32(24,f.data.length,true);C.setUint16(28,nm.length,true);C.setUint32(42,off,true);
+    cen.push(new Uint8Array(C.buffer),nm);
+    off+=30+nm.length+f.data.length;
+  });
+  var csz=0;cen.forEach(function(p){csz+=p.length});
+  var E=new DataView(new ArrayBuffer(22));E.setUint32(0,0x06054b50,true);E.setUint16(8,files.length,true);E.setUint16(10,files.length,true);E.setUint32(12,csz,true);E.setUint32(16,off,true);
+  return new Blob(parts.concat(cen,[new Uint8Array(E.buffer)]),{type:"application/zip"});
+}
+/* ゴルフ練習ノートの CSV と同じ並びの19列(日付〜アプローチ結果)+ この道具だけの列 */
+var NOTE_COLS=["日付","時刻","番手","打感","球の曲がり","入力","練習場","テーマ","見本","天気","気温(℃)","風速(m/s)","風向き","種類","メモの分類","メモ","アプローチ打ち方","目標(y)","アプローチ結果"];
+var EXTRA_COLS=["打音ID","音ファイル","打音dBFS","余裕dB","重心Hz","立上りms","減衰ms","帯域比200-1k","帯域比1-2k","帯域比2-4k","帯域比4-8k","帯域比8k-","打音候補数","選んだ打音の順","録音秒","サンプルレート","入力モード","打感(基本)","少し","方向コード","入力機器","レベル","音の見本"];
+function csvText(){
+  var rows=[NOTE_COLS.concat(EXTRA_COLS)];
+  SHOTS.filter(function(s){return!s.deleted}).sort(function(a,b){return a.ts-b.ts}).forEach(function(s){
+    var m=s.imp[s.sel]||null,b=m?m.bands:["","","","",""];
+    var r=[s.date,s.time,s.club,feelName(s),s.dir?dirName(s.dir,s.hand):"","音声+打音","","",s.demo?"試験用":"","","","","","球","","","","",""];
+    r=r.concat([s.id,m?m.clip:"",m?m.peakDb:"",m?m.snr:"",m?m.cent:"",m?m.rise:"",m?m.decay:"",b[0],b[1],b[2],b[3],b[4],s.imp.length,m?s.sel+1:"",s.sec,s.sr,s.mode,s.feel,s.little?1:0,s.dir,s.dev,s.level||"",s.ref?1:0]);
+    rows.push(r);
+  });
+  return"﻿"+rows.map(function(r){return r.map(function(v){return'"'+String(v).replace(/"/g,'""')+'"'}).join(",")}).join("\r\n");
+}
+function download(blob,name){
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000);
+}
+function exportCsvOnly(){download(new Blob([csvText()],{type:"text/csv;charset=utf-8"}),"ゴルフ打感ラボ_"+stamp(new Date())+".csv");setMsg("CSVを書き出しました");upd()}
+/* ドライブへ共有: スマホの共有画面から「ドライブ」を選び、26.ゴルフ打感分析 の 02_データ置き場\受信 に保存する。共有に未対応なら、ダウンロードにする */
+function shareZip(){exportZip(true)}
+function exportZip(share){
+  var enc=new TextEncoder(),live=SHOTS.filter(function(s){return!s.deleted});
+  dbAll("clips").then(function(clips){
+    var map={};clips.forEach(function(c){map[c.id]=c});
+    var files=[{name:"README.txt",data:enc.encode(readme())},{name:"shots.csv",data:enc.encode(csvText())},
+      {name:"shots.json",data:enc.encode(JSON.stringify({app:"golf-dakan-lab",ver:VER,exported:new Date().toISOString(),shots:live},null,1))}];
+    var jobs=[];
+    live.forEach(function(s){
+      var ids=s.imp.map(function(m,j){return s.id+"_"+(j+1)});if(s.full)ids.push(s.id+"_full");
+      ids.forEach(function(cid){var c=map[cid];if(c)jobs.push(c.wav.arrayBuffer().then(function(ab){files.push({name:"audio/"+cid+".wav",data:new Uint8Array(ab)})}))});
+    });
+    return Promise.all(jobs).then(function(){
+      var blob=makeZip(files),name="ゴルフ打感ラボ_"+stamp(new Date())+".zip";
+      if(share&&navigator.share&&navigator.canShare){
+        var f=new File([blob],name,{type:"application/zip"});
+        if(navigator.canShare({files:[f]})){
+          return navigator.share({files:[f],title:name}).then(function(){setMsg("共有しました。ドライブでは、26.ゴルフ打感分析 の 02_データ置き場\\受信 を選んでください");upd()}).catch(function(e){if(e&&e.name!=="AbortError"){setMsg("共有できませんでした: "+e);upd()}});
+        }
+      }
+      download(blob,name);setMsg("ZIPを書き出しました("+live.length+"球)。ドライブの 02_データ置き場\\受信 に入れてください");upd();
+    });
+  }).catch(function(e){setMsg("書き出しに失敗しました: "+e);upd()});
+}
+function readme(){
+  return["ゴルフ打感ラボ 書き出しデータ","書き出し: "+new Date().toLocaleString("ja-JP")+" / アプリ V"+VER,"",
+    "shots.csv … ゴルフ練習ノートのCSVと同じ先頭19列(日付〜アプローチ結果)+ 打音の特徴の列。Excelで開けます。",
+    "shots.json … 1球ごとの全情報(打音の候補すべて・特徴量)。",
+    "audio/ … 打音の切り出し(WAV・モノラル・打つ0.15秒前から0.6秒後)。名前は 打音ID_候補番号.wav。",
+    "","つなぎ方: ゴルフ練習ノートの球と、日付+時刻+番手で突き合わせます(同じ分に複数あるときは、打音IDの順)。",
+    "試験用 … 試験用データ(動作確認用)。分析には使わないでください。",
+    "音の見本 … 1の球は、本番のアプリで使う手本の音として選んだもの(保存エリアの「音の見本」にも複写されます)。"].join("\r\n");
+}
+
+/* ============================================================
+   見本データ(動作確認用。音は合成)と自己点検
+   ============================================================ */
+function synthShot(sr,feel,withOther,seed){
+  var rnd=(function(s){return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}})(seed);
+  var n=Math.round(sr*6),x=new Float32Array(n),i;
+  for(i=0;i<n;i++)x[i]=(rnd()-0.5)*0.004;
+  function burst(t,amp,f0,dec,hiMix){
+    var p=Math.round(t*sr),len=Math.round(sr*0.5),lp=0;
+    for(i=0;i<len&&p+i<n;i++){
+      var e=Math.exp(-i/(sr*dec)),nz=(rnd()-0.5)*2;lp+=(nz-lp)*Math.min(1,f0*2*Math.PI/sr);
+      x[p+i]+=amp*e*(lp*(1-hiMix)+nz*hiMix*0.5+Math.sin(2*Math.PI*f0*i/sr)*0.3);
+    }
+  }
+  var prm=({just:[0.7,3200,0.03,0.6],duff:[0.35,900,0.06,0.15],top:[0.6,5200,0.012,0.8],shank:[0.5,4200,0.02,0.7],toe:[0.45,2600,0.03,0.4],heel:[0.45,2000,0.03,0.4],sky:[0.5,3500,0.02,0.5],choro:[0.3,1500,0.05,0.3]})[feel]||[0.5,2500,0.03,0.5];
+  var at=2.0+rnd()*0.8;burst(at,prm[0]*(0.9+rnd()*0.2),prm[1]*(0.9+rnd()*0.2),prm[2],prm[3]);
+  if(withOther)burst(4.4+rnd()*0.6,prm[0]*0.12,2800,0.03,0.5);
+  /* 声のような低い音を重ねる(打音と間違えないかの確認) */
+  for(i=Math.round(sr*0.3);i<Math.round(sr*0.9);i++)x[i]+=0.05*Math.sin(2*Math.PI*180*i/sr)*Math.sin(Math.PI*(i-sr*0.3)/(sr*0.6));
+  return x;
+}
+function makeDemo(){
+  var sr=48000,ks=["just","just","duff","duff","top","just","duff","top","toe","heel","just","duff","top","sky","choro","shank"],clubs=["7I","7I","7I","PW"],puts=[],t=Date.now()-3600*1000;
+  ks.forEach(function(k,i){
+    var x=synthShot(sr,k,i%3===0,i+1),an=analyze(x,sr,18,[],true),d=new Date(t+i*60000),id="demo_"+stamp(d);
+    var sel=0;for(var j=1;j<an.imps.length;j++)if(an.imps[j].peakDb>an.imps[sel].peakDb)sel=j;
+    var shot={id:id,ts:d.getTime(),date:ymd(d),time:hm(d),club:clubs[i%4],feel:k,little:i%5===0,dir:"",mode:"A",hand:CFG.hand,dev:"試験用(合成音)",sr:sr,sec:6,floor:an.floor,sel:sel,deleted:false,demo:true,
+      imp:an.imps.map(function(m,j){return{t:m.t,peakDb:m.peakDb,snr:m.snr,cent:m.cent,bands:m.bands,rise:m.rise,decay:m.decay,env:m.env,clip:id+"_"+(j+1)+".wav"}}),full:""};
+    puts.push(dbPut("shots",shot));an.imps.forEach(function(m,j){puts.push(dbPut("clips",{id:id+"_"+(j+1),shot:id,wav:encodeWav(m.clip,sr)}))});SHOTS.push(shot);
+  });
+  Promise.all(puts).then(function(){setMsg("試験用データを"+ks.length+"球入れました(「試験用」の印つき)");upd()});
+}
+function selfTest(){
+  var out=[],sr=48000,ok=true;
+  function t(name,cond,info){out.push((cond?"OK ":"NG ")+name+(info?" ("+info+")":""));if(!cond)ok=false}
+  var x=synthShot(sr,"just",true,3),an=analyze(x,sr,18,[],false);
+  t("合成した打音を2件検出(自分+遠くの音)",an.imps.length===2,"件数 "+an.imps.length);
+  t("最初の打音のほうが大きい",an.imps.length>=2&&an.imps[0].peakDb>an.imps[1].peakDb+6,an.imps.length>=2?f1(an.imps[0].peakDb)+" / "+f1(an.imps[1].peakDb):"");
+  t("低い話し声のような音は打音にならない",an.imps.every(function(m){return m.t>1.5}),an.imps.map(function(m){return m.t}).join(","));
+  var xd=synthShot(sr,"duff",false,5),ad=analyze(xd,sr,18,[],false),xt=synthShot(sr,"top",false,6),at=analyze(xt,sr,18,[],false);
+  t("ダフリ(低め)とトップ(高め)で音の重心が違う",ad.imps.length===1&&at.imps.length===1&&at.imps[0].cent>ad.imps[0].cent*1.5,(ad.imps[0]&&ad.imps[0].cent)+" Hz / "+(at.imps[0]&&at.imps[0].cent)+" Hz");
+  var tk=tokens("7番スタート"),tk2=tokens("ストップ少しダフリ左小"),tk3=tokens("トップ右中"),tk4=tokens("PWスタート");
+  t("言葉: 7番→番手7I、スタート",tk.length===2&&tk[0].t==="club"&&tk[0].v==="7I"&&tk[1].t==="start",JSON.stringify(tk));
+  t("言葉: ストップを打感トップと取り違えない",tk2.length===4&&tk2[0].t==="stop"&&tk2[1].t==="little"&&tk2[2].v==="duff"&&tk2[3].v===-1,JSON.stringify(tk2));
+  t("言葉: トップ+右中",tk3.length===2&&tk3[0].v==="top"&&tk3[1].v===2,JSON.stringify(tk3));
+  t("言葉: PW+スタート",tk4.length===2&&tk4[0].v==="PW",JSON.stringify(tk4));
+  var w=encodeWav(new Float32Array(10),sr);t("WAVの大きさ",w.size===44+20,String(w.size));
+  var u1=tokens("取り消し"),u2=tokens("音の見本"),u3=tokens("中級");
+  t("言葉: 取り消し・音の見本・中級",u1[0]&&u1[0].t==="undo"&&u2[0]&&u2[0].t==="ref"&&u3[0]&&u3[0].t==="level"&&u3[0].v==="中級",JSON.stringify([u1,u2,u3]));
+  t("復唱に番手が入る",sayShot({club:"7I",feel:"duff",little:true,dir:"dr",hand:"R"})==="7番アイアン、少しダフリ、左小",sayShot({club:"7I",feel:"duff",little:true,dir:"dr",hand:"R"}));
+  t("復唱: PWはピッチング、打感なしも番手を言う",sayShot({club:"PW",feel:"",hand:"R"})==="ピッチング、打感なし");
+  var sp=sepStats("",true,"");t("分離の集計が動く",typeof sp.all==="number"&&sp.bins.length===4);
+  var z=makeZip([{name:"a.txt",data:new TextEncoder().encode("abc")}]);t("ZIPを作れる",z.size>60,String(z.size));
+  var el=$("selftest");if(el)el.textContent=(ok?"自己点検: すべてOK":"自己点検: NGあり")+" / "+out.join(" / ");
+  return{ok:ok,out:out};
+}
+/* 試験用: 合成した音で1球を実際の記録と同じ道筋で作る(保存サーバーへの送信の確認に使う) */
+function fakeShot(feel,level,club){
+  var sr=48000,an=analyze(synthShot(sr,feel,true,Date.now()%1000+1),sr,18,[],true);
+  CFG.level=level||"中級";CFG.club=club||"7I";
+  S.state="label";S.cur={t:Date.now(),club:CFG.club,level:CFG.level,sr:sr,sec:6,floor:an.floor,imps:an.imps,full:null};
+  S.pend={feel:feel,little:false,dirx:-1,dirn:null,big:false};commitShot();
+}
+window.__dk={fakeShot:fakeShot,srv:function(){return SRV},selfTest:selfTest,makeDemo:makeDemo,setTab:function(t){S.tab=t;upd()},verify:verify,csvText:csvText,SHOTS:function(){return SHOTS},tokens:tokens};
+
+/* ---------- 起動 ---------- */
+window.addEventListener("beforeunload",function(e){if(S.state==="rec"||S.state==="label"){e.preventDefault();e.returnValue=""}});
+dbOpen().then(dbAll.bind(null,"shots")).then(function(a){SHOTS=a.sort(function(p,q){return p.ts-q.ts});S.last=null;render();srvPing();setInterval(srvPing,30000)}).catch(function(e){S.msg="保存の準備に失敗しました: "+e;render()});
+render();
+</script>
+</body></html>
