@@ -12,6 +12,7 @@ h1{font-size:20px;margin:4px 0 12px}
 button{width:100%;height:56px;border:0;border-radius:12px;font-size:18px;font-weight:700;background:#1c5e43;color:#fff;margin:6px 0}
 button.sub{background:#fff;color:#1c5e43;border:2px solid #1c5e43}
 button:disabled{opacity:.5}
+.btnlink{display:block;text-align:center;line-height:56px;border-radius:12px;font-size:18px;font-weight:700;background:#b45309;color:#fff;text-decoration:none;margin:6px 0}
 .card{background:#fff;border:1px solid #dde3d8;border-radius:12px;padding:12px 14px;margin:10px 0}
 .v{font-size:30px;font-weight:700}
 .note{font-size:13px;color:#566159}
@@ -32,6 +33,12 @@ var BASE="https://www.jma.go.jp/bosai/amedas/";
 /* 気象庁の風向の番号: 0=静穏、1=北北東 … 16=北 */
 var DIRS=["静穏","北北東","北東","東北東","東","東南東","南東","南南東","南","南南西","南西","西南西","西","西北西","北西","北北西","北"];
 function $(i){return document.getElementById(i)}
+/* ノートの場所は、ノートのリンクの # 以降で受け取る(公開ページには書かない。サーバーにも送られない)。claude.ai の作品だけを受け付ける */
+var BACK="";
+(function(){
+  var m=location.hash.match(/^#back=(https:\/\/claude\.ai\/artifact\/[\w-]+)$/);
+  try{if(m)localStorage.setItem("amedas-back",m[1]);BACK=m?m[1]:localStorage.getItem("amedas-back")||""}catch(e){BACK=m?m[1]:""}
+})();
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function deg(a){return a[0]+a[1]/60}
 function dist(a,b,c,d){var r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*6371}
@@ -50,16 +57,30 @@ function load(lat,lon){
     });
   });
 }
+/* 風の矢印: 吹いていく向き(上が北)。大きさと色は風の強さ(緑1m以下/青4m未満/黄4m以上/赤8m以上) */
+function arrowSvg(w){
+  var v=Number(w.v),i=DIRS.indexOf(w.dir),calm=i<=0&&w.dir==="静穏"||v===0;
+  var col=v>=8?"#d32f2f":v>=4?"#f2c200":v>1?"#1976d2":"#2e9e4f",m=Math.min(v,10),L=30+m*5,wd=5+m*.9,h=wd*1.7,top=50-L/2,bot=50+L/2;
+  /* DIRSは 1=北北東 … 16=北 なので、角度は番号×22.5度 */
+  var shape=calm?'<circle cx="50" cy="50" r="9" fill="#2e9e4f"/>':'<polygon transform="rotate('+((i*22.5+180)%360)+' 50 50)" fill="'+col+'" points="'+[[50-wd/2,bot],[50-wd/2,top+h],[50-h*.85,top+h],[50,top],[50+h*.85,top+h],[50+wd/2,top+h],[50+wd/2,bot]].map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" ")+'"/>';
+  return'<div class="card"><svg viewBox="0 0 100 100" style="display:block;width:220px;margin:0 auto" role="img" aria-label="風の向き"><circle cx="50" cy="50" r="48" fill="#eef2ea" stroke="#dde3d8"/><text x="50" y="10" text-anchor="middle" font-size="8" font-weight="700">北</text>'+shape+'</svg></div>';
+}
 function show(r){
   var w=r.wind,t=r.temp;
   if(!w&&!t){$("out").innerHTML="";$("msg").textContent="観測値が見つかりませんでした。少し待って、もう一度押してください。";return}
   var st=(w||t).s.n,text="アメダス "+st+" "+r.time+" 気温"+(t?t.v:"-")+" 風速"+(w?w.v:"-")+" 風向"+(w?w.dir:"-");
-  $("out").innerHTML='<div class="card"><div class="note">'+esc(r.time)+' の値</div>'
+  $("out").innerHTML=(w?arrowSvg(w):"")+'<div class="card"><div class="note">'+esc(r.time)+' の値</div>'
     +'<div>気温 <span class="v">'+(t?esc(t.v):"-")+'</span> ℃'+(t?' <span class="note">'+esc(t.s.n)+'('+t.s.d.toFixed(1)+'km)</span>':"")+'</div>'
     +'<div>風 <span class="v">'+(w?esc(w.dir)+" "+esc(w.v):"-")+'</span> m/s'+(w?' <span class="note">'+esc(w.s.n)+'('+w.s.d.toFixed(1)+'km)</span>':"")+'</div></div>'
     +'<button id="copy">コピーする(ノートに貼り付けます)</button><textarea id="txt" rows="2" readonly>'+esc(text)+'</textarea>';
   $("copy").onclick=function(){
-    var done=function(){$("msg").textContent="コピーしました。練習ノートに戻り、天候の「アメダスの値を貼り付け」に貼ってください。"};
+    var done=function(){
+      $("msg").textContent="コピーしました。ノートに戻ります。ノートで「コピーした値を貼り付ける」を押してください。";
+      var c=$("copy");c.textContent="コピーしました";
+      /* すぐに(押した操作の続きとして)ノートへ移る。移れないときのために、ボタンも残す */
+      if(BACK){if(!$("back"))c.insertAdjacentHTML("afterend",'<a class="btnlink" id="back" href="'+esc(BACK)+'">ノートに戻る</a>');setTimeout(function(){location.href=BACK},400)}
+      else{setTimeout(function(){window.close();if(history.length>1)history.back()},400)}
+    };
     var manual=function(){$("txt").focus();$("txt").select();$("msg").textContent="下の文字を長押ししてコピーしてください。"};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,manual);else manual();
   };
